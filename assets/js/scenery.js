@@ -20,7 +20,7 @@ function drawLandscape(kind,now,night,rain){
  const road=rain?'#354858':night?'#303e50':'#4b5665';
  poly([[420,265],[540,265],[945,540],[15,540]],night?'#7b8c90':'#d5d8cb');poly([[430,265],[530,265],[930,540],[30,540]],road);
  if(rain)poly([[462,265],[484,265],[596,540],[420,540]],'#718a9a44');
- for(let i=0;i<15;i++){let z=(i/15+scene*.002)%1,u=z*z,y=265+275*u,w=50+400*u;for(let k of [-.33,.33])rect(480+w*k,y,2+8*u,3+18*u,night?'#ffe9a6':'#f9e9b5');
+ for(let i=0;i<15;i++){let z=(i/15+(reducedMotion()?0:scene)*.002)%1,u=z*z,y=265+275*u,w=50+400*u;for(let k of [-.33,.33])rect(480+w*k,y,2+8*u,3+18*u,night?'#ffe9a6':'#f9e9b5');
  for(let side of [-1,1]){let x=480+side*(w+30);if(kind==='urban'){rect(x,y-65*u,4+3*u,65*u,night?'#7b8c9b':'#4f6875');circle(x-side*7*u,y-65*u,2+5*u,night?'#ffe3a1':'#e5f1ef')}else roadTree(x,y,12+60*u,night)}}
  if(kind==='mountain'||kind==='rural'&&p>=55&&p<70){for(let side of [-1,1]){poly([[480+side*52,266],[480+side*57,266],[480+side*450,540],[480+side*434,540]],'#b5c5cc');for(let i=0;i<5;i++){let u=(i+1)/5,x=480+side*(52+393*u);rect(x,265+275*u-20*u,4+5*u,20*u,'#8ea4b3')}}}
 }
