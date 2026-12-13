@@ -1,0 +1,34 @@
+/* RF-041 a RF-045: contraste, escala de texto, controles e movimento */
+.skip-content{position:absolute;top:8px;left:8px;z-index:100;background:#ffdb70;color:#142638;padding:12px 18px;border-radius:8px;transform:translateY(-200%);font-weight:700}.skip-content:focus{transform:none}
+:focus-visible{outline:3px solid #ffdb70!important;outline-offset:3px}.screen-heading:focus,#heading-home:focus{outline:3px solid #ffdb70;outline-offset:3px}
+.access-panel{margin-top:12px}.access-panel label{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:650}.access-panel input[type=checkbox]{width:24px;height:24px;min-height:24px;accent-color:#ffdb70;flex-shrink:0}.access-panel select{width:100%;margin:4px 0 10px}.access-panel p{overflow-wrap:anywhere}.road-description{background:#192d47;padding:10px;border-radius:10px;margin:8px 0;font-size:1rem}.visual-details{margin:8px 0}.visual-details summary{cursor:pointer;min-height:48px;padding:10px;background:#233d59;border-radius:10px;font-weight:700}.visual-details summary:focus-visible{outline-offset:2px}
+html[data-text-size=large]{font-size:20px}html[data-text-size=xl]{font-size:24px}
+html:is([data-text-size=large],[data-text-size=xl]) body{font-size:1rem}
+html:is([data-text-size=large],[data-text-size=xl]) :is(button,select,input,summary,label,small,output,.tag,.menu-card strong,.menu-card small,.hero p,.hero-kicker,.resume-note,.legacy-note,.mascot-caption,.page-hint,.stats small,.meter-label,.drive-indicator,.drive-indicator strong,.camera-tools button,.passenger-count,.pause-banner,.landscape-caption,.terminal-board small,.terminal-board strong,.garage-card-info p,.garage-status,.bus-spec dt,.bus-spec dd,.seat-front,.seat-grid .seat,.garage-legend,.garage-preview-status,.school-phases li,.school-meters small,.school-meters strong,.school-feedback,#audio-status,.speed-readout small){font-size:1rem}
+html:is([data-text-size=large],[data-text-size=xl]) :is(h1,h2,h3,h4,.brand h1,.hero h2,.school-instruction,.school-certificate h3){font-size:1.35rem;line-height:1.25;overflow-wrap:anywhere}
+html:is([data-text-size=large],[data-text-size=xl]) :is(.stats b,.speed-readout){font-size:1.5rem}
+html:is([data-text-size=large],[data-text-size=xl]) :is(.panel,.menu-card,.school-training,.garage-card,.stats div){overflow-wrap:anywhere}
+html[data-text-size=xl] :is(.menu-grid,.garage-grid,.garage-workshop,.layout,.school-phases){grid-template-columns:1fr}
+html[data-text-size=xl] :is(.school-actions,.driver-controls,.terminal-board,.camera-tools){grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-simple=true] .driver-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-simple=true] .driver-controls button{font-size:1.1rem;min-height:80px}
+html[data-simple=true] .instrument-cluster{grid-template-columns:1fr}
+html[data-simple=true] .speedometer svg{display:none}
+html[data-simple=true] .drive-panel canvas{max-height:220px;object-fit:contain;background:#101e32}
+html[data-simple=true] .school-actions button{min-height:80px}
+html[data-motion=reduced] *,html[data-motion=reduced] *::before,html[data-motion=reduced] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+html[data-contrast=high]{color-scheme:dark;--background:#000;--text:#fff;--muted:#fff;--surface:#000;--surface-raised:#000;--action:#ffff00;--ink:#000}
+html[data-contrast=high] body{background:#000;color:#fff}
+html[data-contrast=high] :is(.panel,.hero,.stats div,.tile,.branchcard,.bus,.garage-card.bus,.garage-preview-box,.garage-seats-box,.seat-floor,.bus-spec>div,.garage-preview-status,.instrument-cluster,.instrument-meter,.drive-indicator,.terminal-panel,.terminal-board>div,.arrival-animation,.school-intro,.school-training,.school-certificate,.school-phases li,.school-meters div,.message,.alerts,.pause-banner,.road-description,dialog){background:#000;color:#fff;border:1px solid #fff}
+html[data-contrast=high] :is(p,small,label,output,dt,dd,strong,h1,h2,h3,h4,.tag,.hero-kicker,.menu-card small,.garage-status,.garage-legend,.seat-front,.school-instruction,.school-feedback,.school-certificate h3,.road-description,#audio-status,.meter-label,.speed-readout,.drive-indicator strong){color:#fff}
+html[data-contrast=high] :is(button,.visual-details summary,.skip-content){background:#ffff00!important;color:#000!important;border:2px solid #fff;opacity:1}
+html[data-contrast=high] button :is(strong,small){color:#000!important}
+html[data-contrast=high] button:disabled{background:#333!important;color:#eee!important;opacity:1}html[data-contrast=high] button:disabled :is(strong,small){color:#eee!important}
+html[data-contrast=high] :is(select,input:not([type=checkbox]):not([type=range])){background:#000;color:#fff;border:2px solid #fff}
+html[data-contrast=high] :focus-visible,html[data-contrast=high] .screen-heading:focus{outline:3px dashed #00ffff!important;outline-offset:4px}
+html[data-contrast=high] :is(.school-target,.drive-indicator[data-attention=true],.school-phases li[data-state=current]){border:3px dashed #ffff00!important}
+html[data-contrast=high] .school-actions .school-target{background:#000!important;color:#ffff00!important}
+html[data-contrast=high] .garage-status{background:#000!important;color:#fff!important;border:1px solid #fff}
+html[data-contrast=high] .seat-grid .seat{background:#fff;color:#000}html[data-contrast=high] .seat-grid .seat.occupied{background:#ffff00;color:#000;border:2px solid #000}
+html[data-contrast=high] .instrument-meter progress{accent-color:#ffff00}html[data-contrast=high] .instrument-meter progress::-webkit-progress-bar{background:#555}html[data-contrast=high] .instrument-meter progress::-webkit-progress-value{background:#ffff00}html[data-contrast=high] .instrument-meter progress::-moz-progress-bar{background:#ffff00}
+@media(max-width:760px){html:is([data-text-size=large],[data-text-size=xl]) :is(.hero,.layout,.garage-grid,.garage-workshop,.menu-grid){grid-template-columns:1fr}html:is([data-text-size=large],[data-text-size=xl]) :is(.stats,.school-actions,.school-meters,.driver-controls,.camera-tools,.terminal-board,.drive-indicators){grid-template-columns:repeat(2,minmax(0,1fr))}}
