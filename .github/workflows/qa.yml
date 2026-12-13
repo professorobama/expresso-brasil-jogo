@@ -1,0 +1,37 @@
+name: Homologacao Expresso Brasil
+on:
+  push:
+    branches: ['release/2.1']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download exact source revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QA_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          QA_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p tests
+          for file in index.html tests/browser-qa.mjs; do
+            curl --fail --silent --show-error --retry 3 --get \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github.raw+json" \
+              --data-urlencode "ref=$QA_SHA" \
+              "https://api.github.com/repos/$QA_REPO/contents/$file" -o "$file"
+            test -s "$file"
+          done
+          grep -q '<title>Expresso Brasil' index.html
+          node --check tests/browser-qa.mjs
+      - name: Install Playwright
+        run: npm install --no-save --ignore-scripts playwright@1.51.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser QA
+        run: node tests/browser-qa.mjs
