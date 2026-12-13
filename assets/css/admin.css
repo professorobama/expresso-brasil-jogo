@@ -1,0 +1,15 @@
+/* RF-051 a RF-055 — painel da empresa */
+.admin-section{margin:14px 0;padding:14px;border:1px solid #597993;border-radius:14px;background:#192d47;min-width:0;overflow-wrap:anywhere}
+.admin-kpis,.admin-card-grid,.admin-branch-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.admin-kpis .tile{min-width:0;padding:10px}.admin-kpis strong{display:block;font-size:1.2em;overflow-wrap:anywhere}.admin-kpis small{display:block}
+.admin-kpis [data-sign=negative]{color:#ffb2aa}.admin-kpis [data-sign=positive]{color:#6ee6ac}
+.admin-chart{display:grid;gap:12px}.admin-chart label{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px}.admin-chart progress,.admin-job progress{display:block;width:100%;height:16px;margin:5px 0;accent-color:#53b8ee}
+#admin-income-bar{accent-color:#6ee6ac}#admin-costs-bar{accent-color:#ff9d96}#admin-result-bar{accent-color:#ffdb70}
+.admin-driver,.admin-job,.admin-branch{background:#102238;border:1px solid #476784;border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.admin-driver h4,.admin-job h4,.admin-branch h4{font-size:1.15em;margin:0 0 6px}.admin-driver p,.admin-job p,.admin-branch p{margin:6px 0}.admin-status{display:inline-block;padding:5px 8px;border-radius:8px;background:#294662;color:#fff}.admin-driver[data-busy=false] .admin-status{background:#244a3c;color:#e4fff0}.admin-driver[data-busy=true] .admin-status{background:#ffdb70;color:#142638}
+.admin-branch-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0}.admin-branch-stats>div{background:#233d59;padding:7px;border-radius:8px;min-width:0}.admin-branch-stats dt{font-size:.9em}.admin-branch-stats dd{font-weight:700;margin:4px 0 0}.admin-empty{grid-column:1/-1;color:#c4daed}.admin-section .row button{min-height:56px}.admin-section .field select{min-width:0;max-width:100%}
+html[data-contrast=high] :is(.admin-section,.admin-driver,.admin-job,.admin-branch,.admin-branch-stats>div,.admin-status){background:#000!important;color:#fff!important;border:1px solid #fff}
+html[data-contrast=high] :is(.admin-kpis [data-sign],.admin-empty){color:#fff!important}
+html[data-contrast=high] .admin-chart progress,html[data-contrast=high] .admin-job progress{accent-color:#ffff00!important}
+@media(max-width:760px){.admin-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-card-grid{grid-template-columns:1fr}.admin-section{padding:10px}}
+html[data-text-size=xl] .admin-card-grid,html[data-text-size=xl] .admin-kpis{grid-template-columns:minmax(0,1fr)}

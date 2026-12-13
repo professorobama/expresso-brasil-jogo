@@ -6,11 +6,13 @@ assets/css/garage.css
 assets/css/tutorial.css
 assets/css/accessibility.css
 assets/css/achievements.css
+assets/css/admin.css
 assets/js/core.js
 assets/js/storage.js
 assets/js/state.js
 assets/js/company.js
 assets/js/audio.js
+assets/js/admin.js
 assets/js/company-ui.js
 assets/js/garage.js
 assets/js/ui.js
