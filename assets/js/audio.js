@@ -9,13 +9,14 @@ function loopNoise(buffer,type,hz,q){let src=audio.createBufferSource(),filter=a
 function startAudio(){
  if(!s.sound||!ensureSession()||document.hidden)return false;
  try{if(!audio){const C=window.AudioContext||window.webkitAudioContext;if(!C){audioStatus('Efeitos sonoros indisponíveis neste navegador.');return false}audio=new C()}
+ // Solicitar retomada ainda no gesto de usuário, antes de construir o grafo.
+ if(audio.state!=='running')audio.resume().catch(()=>audioStatus('Toque em um controle para liberar o áudio.'));
  if(!soundGraph){const master=audio.createGain(),compressor=audio.createDynamicsCompressor();master.gain.value=s.audioPrefs.effects/100;compressor.threshold.value=-18;compressor.ratio.value=6;master.connect(compressor);compressor.connect(audio.destination);soundGraph={master,compressor};
  const engine=audio.createOscillator(),harmonic=audio.createOscillator(),filter=audio.createBiquadFilter(),gain=audio.createGain(),harmonicGain=audio.createGain();engine.type='triangle';harmonic.type='sawtooth';engine.frequency.value=42;harmonic.frequency.value=84;filter.type='lowpass';filter.frequency.value=250;gain.gain.value=0;harmonicGain.gain.value=.12;engine.connect(filter);harmonic.connect(harmonicGain);harmonicGain.connect(filter);filter.connect(gain);gain.connect(master);engine.start();harmonic.start();soundGraph.engine={engine,harmonic,filter,gain};
  const buffer=noiseBuffer();soundGraph.buffer=buffer;soundGraph.rain=loopNoise(buffer,'lowpass',1900,.25);soundGraph.road=loopNoise(buffer,'lowpass',420,.4)}
- if(audio.state!=='running')audio.resume().catch(()=>audioStatus('Toque em um controle para liberar o áudio.'));
  return true}catch(e){audioStatus('Não foi possível iniciar os efeitos sonoros. O jogo continua normalmente.');return false}
 }
-function ramp(param,value,seconds=.04){if(!audio||!param)return;param.setTargetAtTime(value,audio.currentTime,seconds)}
+function ramp(param,value,seconds=.04){if(!audio||!param)return;const now=audio.currentTime;param.cancelScheduledValues(now);if(value===0){param.setValueAtTime(0,now)}else param.setTargetAtTime(value,now,seconds)}
 function updateAudioMix(){
  const visible=!document.hidden&&!sessionBlocked,driving=visible&&activeScreen==='journey'&&phase==='drive'&&!drivingPaused;
  const moving=clamp(speed/90,0,1),on=!!s.sound&&s.audioPrefs.effects>0,enabled=driving&&on;

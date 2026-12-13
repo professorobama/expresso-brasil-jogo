@@ -42,6 +42,7 @@ async function context(options={},seed=null,screen='journey'){
 }
 const seed={money:50000,xp:500,trips:0,owned:[0,1,2,3,4,5],selected:0,totalp:0,income:0,costs:0,sound:false,paint:{},seats:{},drivers:[],branches:['São Paulo'],job:null};
 const click=(p,id)=>p.locator('#'+id).click();
+async function waitAudioRunning(p){try{await p.waitForFunction(()=>audio?.state==='running'&&audio.currentTime>0,null,{polling:50,timeout:10000})}catch(e){const diagnostic=await p.evaluate(()=>({state:audio?.state,time:audio?.currentTime,sampleRate:audio?.sampleRate,hidden:document.hidden,activation:navigator.userActivation?.hasBeenActive,status:$('audio-status').textContent}));throw Error('Web Audio did not run: '+JSON.stringify(diagnostic),{cause:e})}}
 const state=p=>p.evaluate(()=>({phase,p,fuel,energy,speed,pass,throttle,lane,tollDue,tollPaid,camera,weather,wiper,s:JSON.parse(JSON.stringify(s))}));
 async function start(p){await click(p,'door');await click(p,'board');await click(p,'door');await click(p,'depart')}
 try{
@@ -68,7 +69,7 @@ try{
  assert.equal(a.phase,'drive');assert.equal(a.p,before.p);assert.equal(a.speed,0);assert.equal(a.throttle,false);assert.equal(a.fuel,before.fuel);
  await p.evaluate(()=>{resetTrip()});await click(p,'door');await click(p,'board');await click(p,'canceltrip');a=await state(p);assert.equal(a.phase,'idle');assert.equal(a.pass,0);assert.equal(a.s.activeTrip,null);
  }finally{await c.close()}});
- await test('audio Web Audio e mudo',async()=>{let {c,p}=await context();try{await click(p,'horn');await p.waitForFunction(()=>audio?.state==='running');assert.equal(await p.evaluate(()=>audio?.state),'running');await click(p,'sound');assert.equal((await state(p)).s.sound,false)}finally{await c.close()}});
+ await test('audio Web Audio e mudo',async()=>{let {c,p}=await context();try{await click(p,'horn');await waitAudioRunning(p);assert.equal(await p.evaluate(()=>audio?.state),'running');await click(p,'sound');assert.equal((await state(p)).s.sound,false)}finally{await c.close()}});
  await test('garagem / capacidade / pintura / financeiro',async()=>{let {c,p}=await context({},seed,'garage');try{
  await p.locator('#seatconfig').selectOption('premium');await click(p,'applyseat');assert.match(await p.locator('#fleet').innerText(),/32 lugares/);
  await p.locator('#paint').fill('#123456');await click(p,'applypaint');let a=await state(p);assert.equal(a.s.paint[0],'#123456');assert.equal(a.s.money,49750);
@@ -224,14 +225,14 @@ try{
  await p.locator('#paint').fill('#123456');await p.reload();await p.waitForFunction(()=>navigationReady);await click(p,'nav-garage');assert.equal(await p.locator('#paint').inputValue(),'#1676b8');assert.equal((await state(p)).s.money,50000);assert.deepEqual(errors,[]);
  }finally{await c.close()}});
  await test('RF-031 motor sintetizado varia com aceleracao e silencia na pausa',async()=>{let {c,p}=await context();try{
- assert.equal(await p.evaluate(()=>!!audio),false);await start(p);await p.waitForFunction(()=>audio?.state==='running');let idle=await p.evaluate(()=>({...audioMetrics,graph:!!soundGraph}));assert.equal(idle.graph,true);assert.equal(idle.engineHz,42);assert.ok(idle.engineGain>0);
+ assert.equal(await p.evaluate(()=>!!audio),false);await start(p);await waitAudioRunning(p);let idle=await p.evaluate(()=>({...audioMetrics,graph:!!soundGraph}));assert.equal(idle.graph,true);assert.equal(idle.engineHz,42);assert.ok(idle.engineGain>0);
  await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(4);updateAudioMix()});let moving=await p.evaluate(()=>({...audioMetrics}));assert.ok(moving.engineHz>idle.engineHz);assert.ok(moving.engineGain>idle.engineGain);
  await click(p,'pause-drive');assert.equal(await p.evaluate(()=>audioMetrics.engineGain),0);// O RAF é controlado pela suíte; o relógio Web Audio é real. Consultar por intervalo.
  await p.waitForFunction(()=>soundGraph.engine.gain.gain.value<.005,null,{polling:50,timeout:5000});
  await click(p,'pause-drive');await click(p,'gas');await p.evaluate(()=>qaAdvance(1));await click(p,'home-nav');assert.equal(await p.evaluate(()=>audioMetrics.engineGain),0);
  }finally{await c.close()}});
  await test('RF-032 efeitos distintos de portas buzina e freio',async()=>{let {c,p}=await context();try{
- await click(p,'door');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'door-open');await click(p,'board');await click(p,'door');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'door-close');await click(p,'depart');await click(p,'horn');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'horn');await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(3)});await click(p,'brake');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'brake');assert.ok(await p.evaluate(()=>audioMetrics.effectCount>=4));
+ await click(p,'door');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'door-open');await click(p,'board');await click(p,'door');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'door-close');await click(p,'depart');await click(p,'horn');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'horn');await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(3)});await click(p,'brake');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'brake');assert.ok(await p.evaluate(()=>audioMetrics.effectCount>=4));await waitAudioRunning(p);
  await click(p,'sound');let count=await p.evaluate(()=>audioMetrics.effectCount);await click(p,'horn');assert.equal(await p.evaluate(()=>audioMetrics.effectCount),count);await p.waitForFunction(()=>soundGraph.master.gain.value<.005,null,{polling:50,timeout:5000});
  }finally{await c.close()}});
  await test('RF-033 chuva e estrada seguem clima velocidade e visibilidade',async()=>{let {c,p}=await context();try{

@@ -31,3 +31,6 @@ QA_BROWSER=webkit node tests/browser-qa.mjs
 
 Métricas são publicadas em linhas METRIC JSON; resultados RESULT. Não declarar aprovação antes de consultar os logs reais.
 Pendências da microetapa 23: dispositivos físicos, leitores de tela, áudio real, auditoria de contraste abrangente, rede real e desempenho em dispositivo de referência. Não alterar produção ou plano Vercel nesta etapa.
+
+## Correção após execução 94
+A execução 94 registrou Chromium 112/112, WebKit 112/112 e Firefox 109/112. As três falhas Firefox foram timeouts de contexto Web Audio ou ganho master, não falhas de física ou armazenamento. A ausência de saída sonora no runner headless é uma hipótese, não uma causa confirmada pelos logs. O CI passa a preparar uma saída virtual PulseAudio para todos os engines, sem desabilitar políticas de autoplay. O jogo solicita resume dentro do gesto antes da construção do grafo e aplica ganho zero diretamente ao silenciar; a suíte continua exigindo AudioContext running com relógio avançando e ganho real reduzido, e inclui diagnóstico em caso de falha. Mesmos 112 cenários por engine, nenhuma exclusão. A saída virtual não comprova qualidade sonora audível em dispositivo físico.

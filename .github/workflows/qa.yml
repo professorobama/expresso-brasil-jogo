@@ -45,6 +45,16 @@ jobs:
         run: npm install --no-save --ignore-scripts playwright@1.51.1
       - name: Install browser
         run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Prepare virtual audio output
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y pulseaudio pulseaudio-utils
+          pulseaudio --start --exit-idle-time=-1
+          pactl info
+          pactl load-module module-null-sink sink_name=expresso_qa sink_properties=device.description=ExpressoQA
+          pactl set-default-sink expresso_qa
+          pactl list short sinks
       - name: Run browser QA
         env:
           QA_BROWSER: ${{ matrix.engine }}
