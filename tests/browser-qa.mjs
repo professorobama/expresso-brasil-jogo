@@ -38,7 +38,7 @@ async function start(p){await click(p,'door');await click(p,'board');await click
 try{
  await test('arquitetura / recursos CSS e JavaScript servidos corretamente',async()=>{let {c,p}=await context();try{
   const links=await p.locator('script[src],link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.getAttribute('src')||el.getAttribute('href')));
-  assert.equal(links.length,13);
+  assert.equal(links.length,15);
   for(const path of links){const response=await p.request.get(new URL(path,url).href);assert.equal(response.status(),200);assert.match(response.headers()['content-type'],path.endsWith('.css')?/text\/css/:/text\/javascript/)}
   assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 30, 50)');
   assert.deepEqual(errors,[]);
@@ -123,6 +123,38 @@ try{
  await test('RF-005 saudacao e mascote com menu responsivo',async()=>{for(const width of [320,390,768,1280]){let {c,p}=await context({viewport:{width,height:850},isMobile:width<768,hasTouch:width<768},null,'home');try{
  assert.match(await p.locator('#heading-home').innerText(),/Matheus/);assert.equal(await p.getByRole('img',{name:/Brasinha/}).count(),1);let d=await p.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert.ok(d.s<=d.w+1,JSON.stringify(d));if(width===390){await p.locator('#nav-journey').tap();assert.equal(await p.locator('#screen-journey').isVisible(),true)}
  }finally{await c.close()}}});
+ await test('RF-006 velocimetro analogico e digital sincronizados',async()=>{let {c,p}=await context();try{
+ await start(p);await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(5)});let a=await state(p);assert.equal(a.speed,90);assert.equal(await p.locator('#speed').innerText(),'90');assert.equal(await p.locator('#speed-needle').getAttribute('transform'),'rotate(108 100 100)');await click(p,'brake');await p.evaluate(()=>qaAdvance(4));assert.equal(await p.locator('#speed').innerText(),'0');assert.equal(await p.locator('#speed-needle').getAttribute('transform'),'rotate(-135 100 100)');
+ }finally{await c.close()}});
+ await test('RF-007 medidores com valores e aviso de recurso baixo',async()=>{let {c,p}=await context();try{
+ await start(p);await p.evaluate(()=>{fuel=19;energy=45;window.qaAdvance(.3);hud()});assert.equal(await p.locator('#ft').innerText(),'19%');assert.equal(await p.locator('#fuel').evaluate(el=>el.value),19);assert.equal(await p.locator('#fuel').locator('..').getAttribute('data-low'),'true');assert.equal(await p.locator('#et').innerText(),'45%');assert.equal(await p.locator('#energy').locator('..').getAttribute('data-low'),'false');assert.ok(await p.locator('#progress').getAttribute('aria-labelledby'));
+ }finally{await c.close()}});
+ await test('RF-008 controles ampliados e toque na direcao',async()=>{let {c,p}=await context({viewport:{width:390,height:850},isMobile:true,hasTouch:true});try{
+ for(const id of ['gas','brake','left','right','horn'])assert.ok(await p.locator('#'+id).evaluate(el=>el.getBoundingClientRect().height>=64));await start(p);await p.locator('#gas').tap();await p.locator('#right').tap();await p.evaluate(()=>qaAdvance(3));let a=await state(p);assert.equal(a.lane,1);assert.ok(a.speed>0);await p.locator('#brake').tap();await p.evaluate(()=>qaAdvance(3));assert.equal((await state(p)).speed,0);
+ }finally{await c.close()}});
+ await test('RF-009 pausa congela viagem e permite liquidacao dos funcionarios',async()=>{let {c,p}=await context({},seed,'company');try{
+ await click(p,'hire');await click(p,'dispatch');assert.equal((await state(p)).s.jobs.length,1);await click(p,'home-nav');await click(p,'nav-journey');await start(p);await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(5)});await click(p,'pause-drive');let before=await state(p);assert.equal(before.speed,0);assert.equal(before.throttle,false);assert.equal(await p.locator('#pause-banner').isVisible(),true);
+ assert.equal(await p.locator('#gas').isDisabled(),true);await p.keyboard.press('ArrowUp');await p.evaluate(()=>{qaAdvance(20);for(const j of s.jobs)j.end=0;tickJobs()});let a=await state(p);assert.equal(a.p,before.p);assert.equal(a.fuel,before.fuel);assert.equal(a.energy,before.energy);assert.equal(a.s.jobs.length,0);assert.ok(a.s.money>before.s.money);assert.equal(a.throttle,false);
+ await p.keyboard.press('p');assert.equal(await p.locator('#pause-banner').isVisible(),false);await click(p,'gas');await p.evaluate(()=>qaAdvance(2));assert.ok((await state(p)).p>before.p);
+ }finally{await c.close()}});
+ await test('RF-010 estados textuais de portas clima pedagio e faixa',async()=>{let {c,p}=await context();try{
+ await click(p,'door');assert.equal(await p.locator('#door-state').innerText(),'Abertas');await click(p,'board');await click(p,'door');await click(p,'depart');assert.equal(await p.locator('#door-state').innerText(),'Fechadas');await click(p,'weather');await click(p,'weather');assert.equal(await p.locator('#weather-state').innerText(),'Chuva');await click(p,'right');await p.evaluate(()=>{tollDue=true;hud()});assert.equal(await p.locator('#lane-state').innerText(),'Direita');assert.equal(await p.locator('#toll-state').innerText(),'Pare para pagar');assert.equal(await p.locator('#toll-indicator').getAttribute('data-attention'),'true');await click(p,'toll');assert.equal(await p.locator('#toll-state').innerText(),'Pago');
+ }finally{await c.close()}});
+ await test('RF-011 cabine e volante renderizados no Canvas',async()=>{let {c,p}=await context();try{
+ await start(p);await click(p,'camera');let a=await p.evaluate(()=>{draw(1000);return Array.from(ctx.getImageData(210,410,160,120).data)});await click(p,'right');await p.evaluate(()=>{for(let i=0;i<30;i++)draw(1000)});let b=await p.evaluate(()=>Array.from(ctx.getImageData(210,410,160,120).data));assert.notDeepEqual(a,b);assert.ok(b.some((v,i)=>i%4===3&&v===255));assert.equal(await p.locator('#camera-state').innerText(),'Cabine do motorista');
+ }finally{await c.close()}});
+ await test('RF-012 retrovisor reage ao trafego lateral',async()=>{let {c,p}=await context();try{
+ await start(p);await click(p,'camera');let a=await p.evaluate(()=>{traffic=[];draw(1000);return ctx.getImageData(29,68,118,114).data.join(',')});let b=await p.evaluate(()=>{traffic=[{z:.85,l:-1,type:1}];draw(1000);return ctx.getImageData(29,68,118,114).data.join(',')});assert.notEqual(a,b);
+ }finally{await c.close()}});
+ await test('RF-013 instrumentos acompanham estado e movimento reduzido',async()=>{let {c,p}=await context({reducedMotion:'reduce'});try{
+ assert.equal(await p.locator('#speed-needle').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');await start(p);await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(2)});let a=await p.locator('#speed-needle').getAttribute('transform');await p.evaluate(()=>qaAdvance(2));let b=await p.locator('#speed-needle').getAttribute('transform');assert.notEqual(a,b);assert.equal(await p.locator('#gas').getAttribute('aria-pressed'),'true');
+ }finally{await c.close()}});
+ await test('RF-014 limpadores duplos alteram para-brisa na chuva',async()=>{let {c,p}=await context();try{
+ await start(p);await click(p,'camera');await click(p,'weather');await click(p,'weather');let a=await p.evaluate(()=>{draw(900);return ctx.getImageData(240,110,450,260).data.join(',')});await click(p,'wiper');let b=await p.evaluate(()=>{draw(900);return ctx.getImageData(240,110,450,260).data.join(',')});assert.notEqual(a,b);assert.equal(await p.locator('#wiper-state').innerText(),'Limpando');assert.equal(await p.locator('#wiper').getAttribute('aria-pressed'),'true');
+ }finally{await c.close()}});
+ await test('RF-015 alternancia de camera nao altera progresso e persiste',async()=>{let {c,p}=await context();try{
+ await start(p);await click(p,'gas');await p.evaluate(()=>qaAdvance(3));await click(p,'pause-drive');let before=await state(p);await click(p,'camera');assert.equal(await p.locator('#camera-state').innerText(),'Cabine do motorista');await click(p,'camera');assert.equal(await p.locator('#camera-state').innerText(),'Visão externa');await click(p,'camera');let a=await state(p);assert.equal(a.p,before.p);assert.equal(a.fuel,before.fuel);assert.equal(a.pass,before.pass);await p.reload();await p.waitForFunction(()=>navigationReady);await click(p,'resume-trip');assert.equal(await p.locator('#camera-state').innerText(),'Cabine do motorista');assert.equal((await state(p)).speed,0);assert.deepEqual(errors,[]);
+ }finally{await c.close()}});
 }finally{await browser.close();server.close()}
 console.log('RESULT '+passed+' passed / '+failures+' failed');
 if(failures)process.exitCode=1;
