@@ -38,7 +38,7 @@ async function start(p){await click(p,'door');await click(p,'board');await click
 try{
  await test('arquitetura / recursos CSS e JavaScript servidos corretamente',async()=>{let {c,p}=await context();try{
   const links=await p.locator('script[src],link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.getAttribute('src')||el.getAttribute('href')));
-  assert.equal(links.length,15);
+  assert.equal(links.length,17);
   for(const path of links){const response=await p.request.get(new URL(path,url).href);assert.equal(response.status(),200);assert.match(response.headers()['content-type'],path.endsWith('.css')?/text\/css/:/text\/javascript/)}
   assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 30, 50)');
   assert.deepEqual(errors,[]);
@@ -154,6 +154,39 @@ try{
  }finally{await c.close()}});
  await test('RF-015 alternancia de camera nao altera progresso e persiste',async()=>{let {c,p}=await context();try{
  await start(p);await click(p,'gas');await p.evaluate(()=>qaAdvance(3));await click(p,'pause-drive');let before=await state(p);await click(p,'camera');assert.equal(await p.locator('#camera-state').innerText(),'Cabine do motorista');await click(p,'camera');assert.equal(await p.locator('#camera-state').innerText(),'Visão externa');await click(p,'camera');let a=await state(p);assert.equal(a.p,before.p);assert.equal(a.fuel,before.fuel);assert.equal(a.pass,before.pass);await p.reload();await p.waitForFunction(()=>navigationReady);await click(p,'resume-trip');assert.equal(await p.locator('#camera-state').innerText(),'Cabine do motorista');assert.equal((await state(p)).speed,0);assert.deepEqual(errors,[]);
+ }finally{await c.close()}});
+ await test('RF-016 paisagens urbanas rurais e serranas por progresso',async()=>{let {c,p}=await context();try{
+ await p.locator('#route').selectOption('1');await start(p);let kinds=await p.evaluate(()=>[0,25,50,85].map(n=>{window.tmp=n;return landscapeFor(trip,n)}));assert.deepEqual(kinds,['urban','rural','mountain','urban']);let images=await p.evaluate(()=>[10,30,50].map(n=>{window.tmp=n;const kind=landscapeFor(trip,n);drawLandscape(kind,1000,false,false);return ctx.getImageData(0,100,960,165).data.join(',')}));assert.notEqual(images[0],images[1]);assert.notEqual(images[1],images[2]);
+ }finally{await c.close()}});
+ await test('RF-017 dia noite chuva com paisagem e limite coerentes',async()=>{let {c,p}=await context();try{
+ await start(p);let day=await p.evaluate(()=>{draw(1000);return ctx.getImageData(400,35,80,80).data.join(',')});await click(p,'weather');let night=await p.evaluate(()=>{draw(1000);return ctx.getImageData(400,35,80,80).data.join(',')});await click(p,'weather');let rain=await p.evaluate(()=>{draw(1000);return ctx.getImageData(400,35,80,80).data.join(',')});assert.notEqual(day,night);assert.notEqual(night,rain);assert.match(await p.locator('#road-limit').innerText(),/65/);
+ }finally{await c.close()}});
+ await test('RF-018 sinalizacao de destino distancia e pedagio',async()=>{let {c,p}=await context();try{
+ await start(p);const labels=await p.evaluate(()=>{let out=[];const old=ctx.fillText.bind(ctx);ctx.fillText=(t,...a)=>{out.push(String(t));old(t,...a)};try{drawRoadSigns(false)}finally{ctx.fillText=old}return out});assert.ok(labels.includes('Campinas'));assert.ok(labels.some(x=>x.includes('95 km')));assert.ok(labels.includes('90'));const toll=await p.evaluate(()=>{tollDue=true;let out=[];const old=ctx.fillText.bind(ctx);ctx.fillText=(t,...a)=>{out.push(String(t));old(t,...a)};try{drawRoadSigns(false)}finally{ctx.fillText=old}return out});assert.ok(toll.includes('PEDÁGIO'));assert.ok(toll.includes('PARE E PAGUE'));
+ }finally{await c.close()}});
+ await test('RF-019 carro caminhao e onibus visualmente distintos',async()=>{let {c,p}=await context();try{
+ let images=await p.evaluate(()=>[0,1,2].map(type=>{ctx.clearRect(0,0,960,540);vehicle(480,300,100,100,'#1676b8',type);return ctx.getImageData(425,195,110,110).data.join(',')}));assert.equal(new Set(images).size,3);
+ }finally{await c.close()}});
+ await test('RF-020 elementos de paisagem e defensas de ponte',async()=>{let {c,p}=await context();try{
+ const result=await p.evaluate(()=>{let calls=[];const old=ctx.fillRect.bind(ctx);ctx.fillRect=(...a)=>{calls.push(String(ctx.fillStyle));old(...a)};try{drawLandscape('urban',1000,false,false);const buildings=calls.includes('#899fab');calls=[];drawLandscape('mountain',1000,false,false);const rails=calls.includes('#8ea4b3');calls=[];drawLandscape('rural',1000,false,false);return {buildings,rails,trees:calls.includes('#805f45')}}finally{ctx.fillRect=old}});assert.deepEqual(result,{buildings:true,rails:true,trees:true});
+ }finally{await c.close()}});
+ await test('RF-021 terminal redesenhado e visivel antes da partida',async()=>{let {c,p}=await context();try{
+ assert.equal(await p.locator('#terminal-panel').isVisible(),true);assert.equal(await p.locator('#terminal-city').innerText(),'São Paulo');assert.equal(await p.locator('#landscape-name').innerText(),'Rodoviária');await start(p);assert.equal(await p.locator('#terminal-panel').isVisible(),false);assert.equal(await p.locator('#landscape-name').innerText(),'Rodovia urbana');
+ }finally{await c.close()}});
+ await test('RF-022 fila de passageiros corresponde a capacidade sem embarque',async()=>{let {c,p}=await context();try{
+ assert.equal(await p.locator('#terminal-count').innerText(),'44 aguardando');assert.equal((await state(p)).pass,0);let r=await p.evaluate(()=>{let n=0;const old=passengerFigure;passengerFigure=(...a)=>{n++;old(...a)};try{drawTerminal(1000,false)}finally{passengerFigure=old}return n});assert.equal(r,8);
+ }finally{await c.close()}});
+ await test('RF-023 animacao pulavel nao altera contagem nem partida',async()=>{let {c,p}=await context();try{
+ await click(p,'door');await click(p,'board');assert.equal((await state(p)).pass,44);await p.evaluate(()=>updateTerminal(terminalAnimation.start));assert.equal(await p.locator('#terminal-stage').innerText(),'Embarcando passageiros');await click(p,'skip-boarding');assert.equal(await p.locator('#terminal-stage').innerText(),'Embarque concluído');assert.equal((await state(p)).pass,44);await click(p,'door');await click(p,'depart');assert.equal((await state(p)).phase,'drive');
+ }finally{await c.close()}});
+ await test('RF-024 painel de destino e plataforma muda com rota',async()=>{let {c,p}=await context();try{
+ assert.equal(await p.locator('#terminal-destination').innerText(),'Campinas');assert.equal(await p.locator('#terminal-platform').innerText(),'01');await p.locator('#route').selectOption('1');assert.equal(await p.locator('#terminal-destination').innerText(),'Santos');assert.equal(await p.locator('#terminal-platform').innerText(),'02');
+ }finally{await c.close()}});
+ await test('RF-025 chegada desembarque pulavel e recompensa unica',async()=>{let {c,p}=await context();try{
+ await start(p);await p.evaluate(()=>{window.tmp=0;finish()});assert.equal(await p.locator('#win').isVisible(),true);assert.equal(await p.locator('#arrival-animation').isVisible(),true);assert.equal(await p.locator('#arrival-city').innerText(),'Campinas');assert.equal(await p.locator('#arrival-count').innerText(),'44');let a=await state(p);assert.equal(a.s.money,2620);await p.evaluate(()=>finish());assert.equal((await state(p)).s.money,a.s.money);await click(p,'skip-arrival');assert.equal(await p.locator('#arrival-stage').innerText(),'Desembarque concluído');await click(p,'again');assert.equal((await state(p)).phase,'idle');assert.equal(await p.locator('#terminal-count').innerText(),'44 aguardando');
+ }finally{await c.close()}});
+ await test('RF-023/RF-025 movimento reduzido conclui animacao imediatamente',async()=>{let {c,p}=await context({reducedMotion:'reduce'});try{
+ await click(p,'door');await click(p,'board');assert.equal(await p.locator('#skip-boarding').isVisible(),false);assert.equal(await p.locator('#terminal-stage').innerText(),'Embarque concluído');await click(p,'door');await click(p,'depart');await p.evaluate(()=>finish());assert.equal(await p.locator('#skip-arrival').isVisible(),false);assert.equal(await p.locator('#arrival-stage').innerText(),'Desembarque concluído');
  }finally{await c.close()}});
 }finally{await browser.close();server.close()}
 console.log('RESULT '+passed+' passed / '+failures+' failed');
