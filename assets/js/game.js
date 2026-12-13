@@ -10,7 +10,7 @@ $('board').onclick=()=>{if(phase!=='idle'||!doors||busyBus(s.selected)||level()<
 $('depart').onclick=()=>{if(phase!=='boarded'||doors)return;phase='drive';traffic=Array.from({length:5},(_,i)=>({z:.12+i*.16,l:(i%3)-1,type:i%3}));say('🚦 Boa viagem! Acelere.');hud();save()};
 function gas(){if(!ensureSession()||drivingPaused||activeScreen!=='journey')return;if(phase==='drive'&&fuel>0&&energy>0&&!tollDue){throttle=true;say('🚌 Dirigindo!')}}
 function brake(){if(!ensureSession()||drivingPaused||activeScreen!=='journey')return;if(phase==='drive'){throttle=false;say('🛑 Freando com segurança.')}}
-function steer(d){if(!ensureSession()||drivingPaused||activeScreen!=='journey')return;if(phase==='drive')lane=clamp(lane+d,-1,1)}
+function steer(d){if(!ensureSession()||drivingPaused||activeScreen!=='journey'||phase!=='drive')return;const next=clamp(lane+d,-1,1);if(next===lane)return;lane=next;lv+=(lane-lv)*.25;hud();draw(lastVisualTime)}
 function horn(){if(drivingPaused||!ensureSession())return;tone(196,.5);hornUntil=performance.now()+700}
 $('gas').onclick=gas;$('brake').onclick=brake;$('left').onclick=()=>steer(-1);$('right').onclick=()=>steer(1);$('horn').onclick=horn;
 $('rest').onclick=()=>{if(!drivingPaused&&phase==='drive'&&speed<=1){energy=100;say('😴 Descanso completo!');hud();save()}};
