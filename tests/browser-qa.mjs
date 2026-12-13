@@ -38,7 +38,7 @@ async function start(p){await click(p,'door');await click(p,'board');await click
 try{
  await test('arquitetura / recursos CSS e JavaScript servidos corretamente',async()=>{let {c,p}=await context();try{
   const links=await p.locator('script[src],link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.getAttribute('src')||el.getAttribute('href')));
-  assert.equal(links.length,17);
+  assert.equal(links.length,19);
   for(const path of links){const response=await p.request.get(new URL(path,url).href);assert.equal(response.status(),200);assert.match(response.headers()['content-type'],path.endsWith('.css')?/text\/css/:/text\/javascript/)}
   assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 30, 50)');
   assert.deepEqual(errors,[]);
@@ -187,6 +187,32 @@ try{
  }finally{await c.close()}});
  await test('RF-023/RF-025 movimento reduzido conclui animacao imediatamente',async()=>{let {c,p}=await context({reducedMotion:'reduce'});try{
  await click(p,'door');await click(p,'board');assert.equal(await p.locator('#skip-boarding').isVisible(),false);assert.equal(await p.locator('#terminal-stage').innerText(),'Embarque concluído');await click(p,'door');await click(p,'depart');await p.evaluate(()=>finish());assert.equal(await p.locator('#skip-arrival').isVisible(),false);assert.equal(await p.locator('#arrival-stage').innerText(),'Desembarque concluído');
+ }finally{await c.close()}});
+ await test('RF-026 seis modelos em exposicao e responsividade da garagem',async()=>{for(const width of [320,390,768,1280]){let {c,p}=await context({viewport:{width,height:850},isMobile:width<768,hasTouch:width<768},null,'garage');try{
+ assert.equal(await p.locator('#fleet article').count(),6);assert.equal(await p.locator('#fleet svg[role=img]').count(),6);assert.deepEqual(await p.locator('#fleet h3').allTextContents(),['Convencional','Executivo','Semi-leito','Leito','Leito-cama','Double Decker']);let d=await p.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert.ok(d.s<=d.w+1,JSON.stringify(d));
+ }finally{await c.close()}}});
+ await test('RF-027 fichas tecnicas coerentes com o catalogo original',async()=>{let {c,p}=await context({},seed,'garage');try{
+ const cards=await p.locator('#fleet article').evaluateAll(els=>els.map(el=>Array.from(el.querySelectorAll('dd')).map(x=>x.textContent)));assert.deepEqual(cards.map(a=>a[0]),['44 lugares','48 lugares','42 lugares','32 lugares','24 lugares','70 lugares']);assert.deepEqual(cards.map(a=>a[2]),['1','2','3','4','5','6']);assert.deepEqual(cards.map(a=>a[3]),['1','1','1','1','1','2']);assert.deepEqual(cards.map(a=>a[5]),['Inicial / gratuito','R$ 2.400','R$ 4.300','R$ 6.500','R$ 8.500','R$ 12.000']);assert.ok(cards.every(a=>a.length===6));
+ }finally{await c.close()}});
+ await test('RF-028 pintura em previa sem cobranca, desfazer e confirmar uma vez',async()=>{let {c,p}=await context({},null,'garage');try{
+ const initial=await state(p);await p.locator('#paint').fill('#123456');assert.equal(await p.locator('#garage-preview .bus-body').getAttribute('fill'),'#123456');assert.equal(await p.locator('#fleet [data-model="0"] .bus-body').getAttribute('fill'),'#1676b8');let a=await state(p);assert.equal(a.s.money,initial.s.money);assert.deepEqual(a.s.paint,{});assert.match(await p.locator('#garage-preview-status').innerText(),/Nenhum valor/);
+ await p.evaluate(()=>fleet());assert.equal(await p.locator('#paint').inputValue(),'#123456');await click(p,'reset-preview');assert.equal(await p.locator('#paint').inputValue(),'#1676b8');assert.equal((await state(p)).s.money,1500);
+ await p.locator('#paint').fill('#123456');await click(p,'applypaint');a=await state(p);assert.equal(a.s.money,1400);assert.equal(a.s.paint[0],'#123456');assert.equal(a.s.branchData['São Paulo'].costs,100);assert.equal(await p.locator('#applypaint').isDisabled(),true);await p.reload();await p.waitForFunction(()=>navigationReady);await click(p,'nav-garage');assert.equal(await p.locator('#paint').inputValue(),'#123456');assert.equal((await state(p)).s.money,1400);
+ }finally{await c.close()}});
+ await test('RF-029 configuracoes e dois andares com capacidade exata',async()=>{let {c,p}=await context({},seed,'garage');try{
+ await p.locator('#fleet button[data-i="5"]').click();assert.equal(await p.locator('.seat-floor').count(),2);assert.equal(await p.locator('#seats .seat').count(),70);assert.match(await p.locator('.seat-floor').first().innerText(),/14 lugares/);assert.match(await p.locator('.seat-floor').last().innerText(),/56 lugares/);
+ await p.locator('#seatconfig').selectOption('comfort');assert.equal(await p.locator('#seats .seat').count(),64);assert.equal((await state(p)).s.money,50000);assert.equal(await p.evaluate(()=>capacity()),70);
+ await p.locator('#seatconfig').selectOption('premium');assert.equal(await p.locator('#seats .seat').count(),58);assert.equal(await p.locator('#seats .seat').last().innerText(),'58');await click(p,'applyseat');assert.equal(await p.evaluate(()=>capacity()),58);assert.equal((await state(p)).s.money,49850);assert.equal(await p.locator('#applyseat').isDisabled(),true);
+ await click(p,'home-nav');await click(p,'nav-journey');await click(p,'door');await click(p,'board');assert.equal(await p.locator('.seat.occupied').count(),58);await click(p,'home-nav');await click(p,'nav-garage');assert.equal(await p.locator('#paint').isDisabled(),true);assert.equal(await p.locator('#seatconfig').isDisabled(),true);
+ }finally{await c.close()}});
+ await test('RF-030 nivel saldo compra selecao e ocupacao de motoristas',async()=>{let {c,p}=await context({},null,'garage');try{
+ assert.equal(await p.locator('[data-model="1"]').getAttribute('data-status'),'locked');await p.evaluate(()=>{s.xp=100;fleet()});assert.equal(await p.locator('[data-model="1"]').getAttribute('data-status'),'funds');assert.equal(await p.locator('[data-model="1"] button').isDisabled(),true);
+ await p.evaluate(()=>{s.money=5000;fleet()});assert.equal(await p.locator('[data-model="1"]').getAttribute('data-status'),'purchase');await p.locator('[data-model="1"] button').click();let a=await state(p);assert.equal(a.s.money,2600);assert.equal(a.s.selected,1);assert.equal(await p.locator('[data-model="1"]').getAttribute('data-status'),'selected');assert.equal(await p.locator('[data-model="0"]').getAttribute('data-status'),'available');
+ await click(p,'home-nav');await click(p,'nav-company');await click(p,'hire');await click(p,'dispatch');await click(p,'home-nav');await click(p,'nav-garage');assert.equal(await p.locator('[data-model="0"]').getAttribute('data-status'),'busy');assert.match(await p.locator('[data-model="0"] .garage-status').innerText(),/Ana/);assert.equal(await p.locator('[data-model="0"] button').isDisabled(),true);await p.evaluate(()=>{for(const j of s.jobs)j.end=0;tickJobs()});assert.equal(await p.locator('[data-model="0"]').getAttribute('data-status'),'available');assert.equal(await p.locator('[data-model="0"] button').isEnabled(),true);
+ }finally{await c.close()}});
+ await test('RF-028/RF-029 descartar previa ao trocar de veiculo ou recarregar',async()=>{let {c,p}=await context({},seed,'garage');try{
+ await p.locator('#paint').fill('#123456');await p.locator('#seatconfig').selectOption('premium');await p.locator('[data-model="1"] button').click();assert.equal(await p.locator('#paint').inputValue(),'#138e78');assert.equal(await p.locator('#seatconfig').inputValue(),'standard');await p.locator('[data-model="0"] button').click();assert.equal(await p.locator('#paint').inputValue(),'#1676b8');assert.equal(await p.locator('#seats .seat').count(),44);
+ await p.locator('#paint').fill('#123456');await p.reload();await p.waitForFunction(()=>navigationReady);await click(p,'nav-garage');assert.equal(await p.locator('#paint').inputValue(),'#1676b8');assert.equal((await state(p)).s.money,50000);assert.deepEqual(errors,[]);
  }finally{await c.close()}});
 }finally{await browser.close();server.close()}
 console.log('RESULT '+passed+' passed / '+failures+' failed');
