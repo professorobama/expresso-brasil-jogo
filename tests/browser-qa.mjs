@@ -21,7 +21,7 @@ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH
 let failures=0, passed=0;
 async function test(name,fn){try{await fn();passed++;console.log('PASS '+name)}catch(e){failures++;console.error('FAIL '+name+' '+e.stack)}}
 const errors=[];
-async function context(options={},seed=null){
+async function context(options={},seed=null,screen='journey'){
  const c=await browser.newContext(options);
  await c.addInitScript(({seed})=>{
   if(seed&&!sessionStorage.getItem('qa-seeded')){if(seed.__raw){for(const [key,value] of Object.entries(seed.__raw))localStorage.setItem(key,value)}else localStorage.setItem('expresso-brasil-v2',JSON.stringify(seed));sessionStorage.setItem('qa-seeded','1')}
@@ -29,7 +29,7 @@ async function context(options={},seed=null){
   window.qaAdvance=(seconds)=>{for(let i=0;i<Math.round(seconds*10);i++){let t=performance.now();window.qaT=(window.qaT??t)+100;window.qaRAF?.(window.qaT)}};
  },{seed});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
- await p.goto(url);await p.waitForFunction(()=>document.querySelectorAll('#route option').length===12);return {c,p};
+ await p.goto(url);await p.waitForFunction(()=>document.querySelectorAll('#route option').length===12&&navigationReady);if(screen!=='home')await p.locator('#nav-'+screen).click();return {c,p};
 }
 const seed={money:50000,xp:500,trips:0,owned:[0,1,2,3,4,5],selected:0,totalp:0,income:0,costs:0,sound:false,paint:{},seats:{},drivers:[],branches:['São Paulo'],job:null};
 const click=(p,id)=>p.locator('#'+id).click();
@@ -38,13 +38,13 @@ async function start(p){await click(p,'door');await click(p,'board');await click
 try{
  await test('arquitetura / recursos CSS e JavaScript servidos corretamente',async()=>{let {c,p}=await context();try{
   const links=await p.locator('script[src],link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.getAttribute('src')||el.getAttribute('href')));
-  assert.equal(links.length,11);
+  assert.equal(links.length,13);
   for(const path of links){const response=await p.request.get(new URL(path,url).href);assert.equal(response.status(),200);assert.match(response.headers()['content-type'],path.endsWith('.css')?/text\/css/:/text\/javascript/)}
   assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 30, 50)');
   assert.deepEqual(errors,[]);
  }finally{await c.close()}});
  await test('desktop / carregamento e controles reais',async()=>{let {c,p}=await context({viewport:{width:1280,height:800}});try{
- assert.equal(await p.title(),'Expresso Brasil 2.1');assert.equal(await p.locator('#route option').count(),12);
+ assert.equal(await p.title(),'Expresso Brasil 2.2 — Desenvolvimento');assert.equal(await p.locator('#route option').count(),12);
  assert.equal(await p.locator('#board').isDisabled(),true);assert.equal(await p.locator('#depart').isDisabled(),true);
  await click(p,'door');await click(p,'board');assert.equal(await p.locator('.seat.occupied').count(),44);
  assert.equal(await p.locator('#depart').isDisabled(),true);await click(p,'door');await click(p,'depart');
@@ -55,25 +55,25 @@ try{
  assert.ok(await p.locator('#road').evaluate(el=>el.getContext('2d').getImageData(480,300,1,1).data[3]===255));
  }finally{await c.close()}});
  await test('persistencia real apos reload e cancelamento de embarque',async()=>{let {c,p}=await context();try{
- await start(p);await click(p,'gas');await p.evaluate(()=>{qaAdvance(5);save()});let before=await state(p);assert.ok(before.p>0);await p.reload();await p.waitForFunction(()=>document.querySelectorAll('#route option').length===12);let a=await state(p);
+ await start(p);await click(p,'gas');await p.evaluate(()=>{qaAdvance(5);save()});let before=await state(p);assert.ok(before.p>0);await p.reload();await p.waitForFunction(()=>document.querySelectorAll('#route option').length===12&&navigationReady);await click(p,'resume-trip');let a=await state(p);
  assert.equal(a.phase,'drive');assert.equal(a.p,before.p);assert.equal(a.speed,0);assert.equal(a.throttle,false);assert.equal(a.fuel,before.fuel);
  await p.evaluate(()=>{resetTrip()});await click(p,'door');await click(p,'board');await click(p,'canceltrip');a=await state(p);assert.equal(a.phase,'idle');assert.equal(a.pass,0);assert.equal(a.s.activeTrip,null);
  }finally{await c.close()}});
  await test('audio Web Audio e mudo',async()=>{let {c,p}=await context();try{await click(p,'horn');await p.waitForFunction(()=>audio?.state==='running');assert.equal(await p.evaluate(()=>audio?.state),'running');await click(p,'sound');assert.equal((await state(p)).s.sound,false)}finally{await c.close()}});
- await test('garagem / capacidade / pintura / financeiro',async()=>{let {c,p}=await context({},seed);try{
+ await test('garagem / capacidade / pintura / financeiro',async()=>{let {c,p}=await context({},seed,'garage');try{
  await p.locator('#seatconfig').selectOption('premium');await click(p,'applyseat');assert.match(await p.locator('#fleet').innerText(),/32 lugares/);
  await p.locator('#paint').fill('#123456');await click(p,'applypaint');let a=await state(p);assert.equal(a.s.paint[0],'#123456');assert.equal(a.s.money,49750);
  }finally{await c.close()}});
- await test('motoristas simultaneos e filial / recebimento sem duplicar',async()=>{let {c,p}=await context({},seed);try{
+ await test('motoristas simultaneos e filial / recebimento sem duplicar',async()=>{let {c,p}=await context({},seed,'company');try{
  await click(p,'hire');await click(p,'hire');await click(p,'dispatch');await click(p,'dispatch');let a=await state(p);assert.equal(a.s.jobs.length,2);assert.notEqual(a.s.jobs[0].vehicleId,a.s.jobs[1].vehicleId);assert.notEqual(a.s.jobs[0].driver,a.s.jobs[1].driver);
- assert.equal(await p.locator('#fleet button[data-i="1"]').isDisabled(),true);
+ await click(p,'home-nav');await click(p,'nav-garage');assert.equal(await p.locator('#fleet button[data-i="1"]').isDisabled(),true);await click(p,'home-nav');await click(p,'nav-company');
  await click(p,'buybranch');await p.locator('#opbranch').selectOption('Rio de Janeiro');await click(p,'hire');await click(p,'dispatch');
  a=await state(p);assert.equal(a.s.jobs.length,3);assert.equal(a.s.jobs[2].branch,'Rio de Janeiro');
  await p.evaluate(()=>{for(const j of s.jobs)j.end=0;tickJobs()});a=await state(p);assert.equal(a.s.jobs.length,0);assert.equal(a.s.branchData['Rio de Janeiro'].trips,1);let bal=a.s.money;
  await p.evaluate(()=>tickJobs());assert.equal((await state(p)).s.money,bal);
  }finally{await c.close()}});
  for(let i=0;i<12;i++)await test('rota '+i+' / viagem completa',async()=>{let {c,p}=await context({},seed);try{
- await p.locator('#route').selectOption(String(i));if(i%6)await p.locator('#fleet button[data-i="'+(i%6)+'"]').click();
+ await p.locator('#route').selectOption(String(i));if(i%6){await click(p,'home-nav');await click(p,'nav-garage');await p.locator('#fleet button[data-i="'+(i%6)+'"]').click();await click(p,'home-nav');await click(p,'nav-journey')}
  await start(p);let a=await p.evaluate(()=>{weather=0;traffic=[];gas();for(let j=0;j<15000&&phase==='drive';j++){qaAdvance(.1);if(speed<=1){hud();if(tollDue)$('toll').click();if(fuel<20)$('refuel').click();if(energy<20)$('rest').click();gas()}else if(p<99&&(fuel<8||energy<8))brake()}return {phase,s:{...s},pass,expected:trip[3]+pass*5}});
  assert.equal(a.phase,'finish');assert.equal(a.s.trips,1);assert.equal(a.s.income,a.expected);assert.equal(a.s.money,50000+a.s.income-a.s.costs);assert.equal(a.s.activeTrip,null);assert.equal(await p.locator('#win').isVisible(),true);
  await click(p,'again');assert.equal((await state(p)).phase,'idle');
@@ -89,16 +89,40 @@ try{
  }finally{await c.close()}});
  await test('QA-011 recuperacao independente e backup',async()=>{let {c,p}=await context({}, {__raw:{'expresso-brasil-v1':'invalid','expresso-brasil-v2':JSON.stringify({...seed,money:7600})}});try{assert.equal((await state(p)).s.money,7600)}finally{await c.close()}
  let x=await context({}, {__raw:{'expresso-brasil-v1':JSON.stringify({...seed,money:7600}),'expresso-brasil-v2':'bad'}});try{assert.equal((await state(x.p)).s.money,7600);assert.equal(await x.p.evaluate(()=>localStorage.getItem('expresso-brasil-v2-recovery-backup')),'bad')}finally{await x.c.close()}});
- await test('QA-012 exclusao mutua entre abas e retomada',async()=>{let {c,p}=await context();try{
+ await test('QA-012 exclusao mutua entre abas e retomada',async()=>{let {c,p}=await context({},null,'company');try{
  await click(p,'hire');let balance=(await state(p)).s.money;
  let q=await c.newPage();q.on('pageerror',e=>errors.push(e.message));await q.goto(url);
  await q.waitForFunction(()=>document.querySelector('#sessionstatus').textContent.includes('outra aba'));
  assert.equal(await q.locator('#hire').isDisabled(),true);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('expresso-brasil-v2')).money),balance);
- await p.close();await q.reload();await q.waitForFunction(()=>document.querySelectorAll('#route option').length===12);assert.equal((await state(q)).s.money,balance);assert.equal(await q.locator('#hire').isDisabled(),true);
+ await p.close();await q.reload();await q.waitForFunction(()=>document.querySelectorAll('#route option').length===12&&navigationReady);assert.equal((await state(q)).s.money,balance);assert.equal(await q.locator('#hire').isDisabled(),true);
  }finally{await c.close()}});
  await test('QA-013 dados invalidos sem falha de inicializacao',async()=>{let {c,p}=await context({}, {...seed,selected:99,owned:[99,1,1,null],paint:{1:'bad'},seats:{1:'bad'}});try{
  let a=await state(p);assert.equal(a.s.selected,0);assert.deepEqual(a.s.owned,[0,1]);assert.deepEqual(a.s.paint,{});assert.deepEqual(a.s.seats,{});assert.deepEqual(errors,[]);
  }finally{await c.close()}});
+ await test('RF-001 identidade visual e controles do menu',async()=>{let {c,p}=await context({},null,'home');try{
+ assert.equal(await p.locator('#screen-home').isVisible(),true);assert.equal(await p.locator('#screen-journey').isVisible(),false);assert.equal(await p.locator('#resume-trip').isDisabled(),true);
+ assert.equal(await p.locator('.menu-card').count(),6);assert.ok(await p.locator('.menu-card').first().evaluate(el=>el.getBoundingClientRect().height>=64));assert.ok(await p.locator('#resume-trip').evaluate(el=>el.getBoundingClientRect().height>=64));assert.match(await p.locator('body').evaluate(el=>getComputedStyle(el).getPropertyValue('--brand')),/#12365b/);
+ }finally{await c.close()}});
+ await test('RF-002 continuar viagem salva e congelar consumo fora da direcao',async()=>{let {c,p}=await context();try{
+ await start(p);await click(p,'gas');await p.evaluate(()=>qaAdvance(5));await click(p,'home-nav');let before=await state(p);assert.ok(before.p>0);assert.equal(before.speed,0);assert.equal(before.throttle,false);
+ await p.keyboard.press('ArrowUp');await p.evaluate(()=>qaAdvance(10));let a=await state(p);assert.equal(a.p,before.p);assert.equal(a.fuel,before.fuel);assert.equal(a.energy,before.energy);assert.equal(a.throttle,false);
+ assert.equal(await p.locator('#resume-trip').isEnabled(),true);assert.match(await p.locator('#resume-note').innerText(),/Campinas/);
+ await p.reload();await p.waitForFunction(()=>navigationReady);assert.equal(await p.locator('#screen-home').isVisible(),true);await click(p,'resume-trip');a=await state(p);assert.equal(a.phase,'drive');assert.equal(a.p,before.p);assert.equal(a.pass,before.pass);assert.equal(a.speed,0);assert.equal(a.s.money,before.s.money);
+ await click(p,'gas');await p.evaluate(()=>qaAdvance(2));assert.ok((await state(p)).p>before.p);
+ }finally{await c.close()}});
+ await test('RF-003 navegacao entre todas as areas e foco',async()=>{let {c,p}=await context({},null,'home');try{
+ for(const name of ['journey','garage','company','tutorial','achievements','settings']){
+ await click(p,'nav-'+name);assert.equal(await p.locator('#screen-'+name).isVisible(),true);assert.equal(await p.locator('.screen:visible').count(),1);assert.equal(await p.evaluate(()=>document.activeElement.id),'heading-'+name);
+ await click(p,'home-nav');assert.equal(await p.locator('#screen-home').isVisible(),true);
+ }assert.deepEqual(errors,[]);
+ }finally{await c.close()}});
+ await test('RF-004 resumo da empresa acompanha compras e contratacoes',async()=>{let {c,p}=await context({},seed,'home');try{
+ assert.match(await p.locator('#home-summary').innerText(),/Nível 6/);assert.equal(await p.locator('#count').innerText(),'6');await click(p,'nav-company');await click(p,'hire');await click(p,'home-nav');
+ let a=await state(p);assert.equal(a.s.money,49200);assert.match(await p.locator('#home-summary').innerText(),/49[.]200/);assert.match(await p.locator('#money').innerText(),/49[.]200/);
+ }finally{await c.close()}});
+ await test('RF-005 saudacao e mascote com menu responsivo',async()=>{for(const width of [320,390,768,1280]){let {c,p}=await context({viewport:{width,height:850},isMobile:width<768,hasTouch:width<768},null,'home');try{
+ assert.match(await p.locator('#heading-home').innerText(),/Matheus/);assert.equal(await p.getByRole('img',{name:/Brasinha/}).count(),1);let d=await p.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert.ok(d.s<=d.w+1,JSON.stringify(d));if(width===390){await p.locator('#nav-journey').tap();assert.equal(await p.locator('#screen-journey').isVisible(),true)}
+ }finally{await c.close()}}});
 }finally{await browser.close();server.close()}
 console.log('RESULT '+passed+' passed / '+failures+' failed');
 if(failures)process.exitCode=1;
