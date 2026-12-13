@@ -3,8 +3,18 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 
-const html = await readFile(new URL('../index.html', import.meta.url));
-const server = http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html)});
+const root=new URL('../',import.meta.url);
+const listed=(await readFile(new URL('tests/qa-files.txt',root),'utf8')).trim().split(/\r?\n/);
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.json':'application/json; charset=utf-8'};
+const assets=new Map();
+for(const file of listed.filter(x=>x==='index.html'||x.startsWith('assets/'))){
+ if(!/^(?:index\.html|assets\/[a-zA-Z0-9_./-]+)$/.test(file)||file.includes('..'))throw new Error('Invalid asset path: '+file);
+ const extension=file.slice(file.lastIndexOf('.'));
+ if(!mime[extension])throw new Error('Unknown MIME: '+file);
+ assets.set('/'+file,{data:await readFile(new URL(file,root)),type:mime[extension]});
+}
+assets.set('/',assets.get('/index.html'));
+const server=http.createServer((req,res)=>{const file=assets.get(new URL(req.url,'http://localhost').pathname);if(!file){res.writeHead(404);res.end('Not found');return}res.setHeader('Content-Type',file.type);res.setHeader('X-Content-Type-Options','nosniff');res.end(file.data)});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -26,6 +36,13 @@ const click=(p,id)=>p.locator('#'+id).click();
 const state=p=>p.evaluate(()=>({phase,p,fuel,energy,speed,pass,throttle,lane,tollDue,tollPaid,camera,weather,wiper,s:JSON.parse(JSON.stringify(s))}));
 async function start(p){await click(p,'door');await click(p,'board');await click(p,'door');await click(p,'depart')}
 try{
+ await test('arquitetura / recursos CSS e JavaScript servidos corretamente',async()=>{let {c,p}=await context();try{
+  const links=await p.locator('script[src],link[rel="stylesheet"]').evaluateAll(els=>els.map(el=>el.getAttribute('src')||el.getAttribute('href')));
+  assert.equal(links.length,11);
+  for(const path of links){const response=await p.request.get(new URL(path,url).href);assert.equal(response.status(),200);assert.match(response.headers()['content-type'],path.endsWith('.css')?/text\/css/:/text\/javascript/)}
+  assert.equal(await p.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(16, 30, 50)');
+  assert.deepEqual(errors,[]);
+ }finally{await c.close()}});
  await test('desktop / carregamento e controles reais',async()=>{let {c,p}=await context({viewport:{width:1280,height:800}});try{
  assert.equal(await p.title(),'Expresso Brasil 2.1');assert.equal(await p.locator('#route option').count(),12);
  assert.equal(await p.locator('#board').isDisabled(),true);assert.equal(await p.locator('#depart').isDisabled(),true);
