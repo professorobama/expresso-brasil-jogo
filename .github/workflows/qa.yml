@@ -1,7 +1,7 @@
 name: Homologacao Expresso Brasil
 on:
   push:
-    branches: ['release/2.1']
+    branches: ['release/2.1', 'release/2.2']
   pull_request:
     branches: [main]
 permissions:
@@ -19,14 +19,21 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p tests
-          for file in index.html tests/browser-qa.mjs; do
+          download() {
+            local file="$1"
+            mkdir -p "$(dirname "$file")"
             curl --fail --silent --show-error --retry 3 --get \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "Accept: application/vnd.github.raw+json" \
               --data-urlencode "ref=$QA_SHA" \
               "https://api.github.com/repos/$QA_REPO/contents/$file" -o "$file"
             test -s "$file"
-          done
+          }
+          download tests/qa-files.txt
+          while IFS= read -r file; do
+            [[ "$file" =~ ^(index\.html|assets/[a-zA-Z0-9_./-]+|tests/[a-zA-Z0-9_./-]+)$ && "$file" != *..* ]] || exit 1
+            download "$file"
+          done < tests/qa-files.txt
           grep -q '<title>Expresso Brasil' index.html
           node --check tests/browser-qa.mjs
       - name: Install Playwright
