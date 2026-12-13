@@ -1,6 +1,7 @@
 index.html
 assets/css/base.css
 assets/css/components.css
+assets/css/driving.css
 assets/js/core.js
 assets/js/storage.js
 assets/js/state.js
@@ -8,6 +9,7 @@ assets/js/company.js
 assets/js/audio.js
 assets/js/company-ui.js
 assets/js/ui.js
+assets/js/dashboard.js
 assets/js/game.js
 assets/js/renderer.js
 assets/js/navigation.js
