@@ -217,12 +217,13 @@ try{
  await test('RF-031 motor sintetizado varia com aceleracao e silencia na pausa',async()=>{let {c,p}=await context();try{
  assert.equal(await p.evaluate(()=>!!audio),false);await start(p);await p.waitForFunction(()=>audio?.state==='running');let idle=await p.evaluate(()=>({...audioMetrics,graph:!!soundGraph}));assert.equal(idle.graph,true);assert.equal(idle.engineHz,42);assert.ok(idle.engineGain>0);
  await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(4);updateAudioMix()});let moving=await p.evaluate(()=>({...audioMetrics}));assert.ok(moving.engineHz>idle.engineHz);assert.ok(moving.engineGain>idle.engineGain);
- await click(p,'pause-drive');assert.equal(await p.evaluate(()=>audioMetrics.engineGain),0);await p.waitForFunction(()=>soundGraph.engine.gain.gain.value<.005);
+ await click(p,'pause-drive');assert.equal(await p.evaluate(()=>audioMetrics.engineGain),0);// O RAF é controlado pela suíte; o relógio Web Audio é real. Consultar por intervalo.
+ await p.waitForFunction(()=>soundGraph.engine.gain.gain.value<.005,null,{polling:50,timeout:5000});
  await click(p,'pause-drive');await click(p,'gas');await p.evaluate(()=>qaAdvance(1));await click(p,'home-nav');assert.equal(await p.evaluate(()=>audioMetrics.engineGain),0);
  }finally{await c.close()}});
  await test('RF-032 efeitos distintos de portas buzina e freio',async()=>{let {c,p}=await context();try{
  await click(p,'door');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'door-open');await click(p,'board');await click(p,'door');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'door-close');await click(p,'depart');await click(p,'horn');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'horn');await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(3)});await click(p,'brake');assert.equal(await p.evaluate(()=>audioMetrics.lastEffect),'brake');assert.ok(await p.evaluate(()=>audioMetrics.effectCount>=4));
- await click(p,'sound');let count=await p.evaluate(()=>audioMetrics.effectCount);await click(p,'horn');assert.equal(await p.evaluate(()=>audioMetrics.effectCount),count);await p.waitForFunction(()=>soundGraph.master.gain.value<.005);
+ await click(p,'sound');let count=await p.evaluate(()=>audioMetrics.effectCount);await click(p,'horn');assert.equal(await p.evaluate(()=>audioMetrics.effectCount),count);await p.waitForFunction(()=>soundGraph.master.gain.value<.005,null,{polling:50,timeout:5000});
  }finally{await c.close()}});
  await test('RF-033 chuva e estrada seguem clima velocidade e visibilidade',async()=>{let {c,p}=await context();try{
  await start(p);await click(p,'gas');await p.evaluate(()=>{traffic=[];qaAdvance(3);updateAudioMix()});assert.ok(await p.evaluate(()=>audioMetrics.roadGain>0));assert.equal(await p.evaluate(()=>audioMetrics.rainGain),0);await click(p,'weather');await click(p,'weather');assert.ok(await p.evaluate(()=>audioMetrics.rainGain>0));await click(p,'weather');assert.equal(await p.evaluate(()=>audioMetrics.rainGain),0);
