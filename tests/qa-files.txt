@@ -3,6 +3,7 @@ assets/css/base.css
 assets/css/components.css
 assets/css/driving.css
 assets/css/garage.css
+assets/css/tutorial.css
 assets/js/core.js
 assets/js/storage.js
 assets/js/state.js
@@ -16,6 +17,7 @@ assets/js/game.js
 assets/js/scenery.js
 assets/js/terminal.js
 assets/js/renderer.js
+assets/js/tutorial.js
 assets/js/navigation.js
 assets/js/bootstrap.js
 tests/browser-qa.mjs
