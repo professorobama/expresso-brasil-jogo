@@ -1,7 +1,7 @@
 'use strict';
 // Animações decorativas: nunca alteram a contagem, o caixa ou a recompensa.
 let terminalAnimation=null;
-const terminalReduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const terminalReduced=()=>reducedMotion();
 function platformFor(r){return String(Math.max(0,routes.findIndex(x=>x[0]===r[0]&&x[1]===r[1]))%6+1).padStart(2,'0')}
 function terminalInfo(){let r=trip||route();return {city:phase==='finish'?r[1]:r[0],destination:r[1],platform:platformFor(r),count:phase==='idle'?capacity():pass}}
 function beginTerminalAnimation(kind){terminalAnimation={kind,start:performance.now(),duration:terminalReduced()?0:1800};updateTerminal(performance.now())}
