@@ -1,0 +1,5 @@
+'use strict';
+
+'use strict';const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),money=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
+const models=[['Convencional',44,0,1,'#1676b8'],['Executivo',48,2400,2,'#138e78'],['Semi-leito',42,4300,3,'#8549bd'],['Leito',32,6500,4,'#d06b29'],['Leito-cama',24,8500,5,'#bf3858'],['Double Decker',70,12000,6,'#253e91']];
+const routes=[['São Paulo','Campinas',95,900,1],['São Paulo','Santos',75,820,1],['Campinas','Ribeirão Preto',220,1500,2],['São Paulo','Curitiba',410,2300,2],['São Paulo','Rio de Janeiro',430,2500,3],['Rio de Janeiro','Belo Horizonte',440,2600,3],['Curitiba','Florianópolis',300,2000,4],['Belo Horizonte','Brasília',740,3800,4],['Recife','João Pessoa',120,1500,5],['Salvador','Aracaju',325,2800,5],['João Pessoa','Natal',185,2200,6],['Brasília','Goiânia',210,2400,6]];
