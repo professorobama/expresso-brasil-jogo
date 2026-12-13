@@ -42,7 +42,7 @@ function leaveSchool(){if(schoolRun)abandonSchool()}
 function completeSchool(){
  // O único dado persistido pelo treinamento é a conclusão, nunca dinheiro ou XP.
  const previous=s.tutorialCompleted;s.tutorialCompleted=true;if(!save()){s.tutorialCompleted=previous;schoolFeedback='Não foi possível salvar o certificado. Tente concluir novamente.';renderSchool();return}
- schoolRun=null;schoolFeedback='';renderSchool();$('school-certificate-title').focus({preventScroll:true});narrate('Parabéns, Matheus! Você concluiu a Autoescola Expresso Brasil.','school-complete',{priority:true})
+ schoolRun=null;schoolFeedback='';renderSchool();renderAchievements();$('school-certificate-title').focus({preventScroll:true});narrate('Parabéns, Matheus! Você concluiu a Autoescola Expresso Brasil.','school-complete',{priority:true})
 }
 function schoolAction(action){
  if(!schoolRun||activeScreen!=='tutorial'||!ensureSession())return false;
