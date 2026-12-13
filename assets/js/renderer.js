@@ -18,9 +18,9 @@ function drawCabin(now,night,rain){
  for(const [i,on,c,t] of [[0,doors,'#ffdb70','P'],[1,tollDue,'#ffdb70','T'],[2,rain,'#53b8ee','C'],[3,drivingPaused,'#ffdb70','II']]){let x=682+(i%2)*42,y=434+Math.floor(i/2)*42;circle(x,y,14,on?c:'#324c63');label(t,x,y+5,12,on?'#142638':'#d7e9f8')}
  rr(780,439,150,63,9,'#142638');label('FAIXA',855,460,12,'#c4daed');label(['← ESQ.','CENTRAL','DIR. →'][lane+1],855,486,16,'#ffdb70');
 }
-function draw(now){let night=weather===1,rain=weather===2;drawLandscape(currentLandscape(),now,night,rain);
+function draw(now){const reduce=reducedMotion(),visualNow=reduce?0:now;let night=weather===1,rain=weather===2;drawLandscape(currentLandscape(),visualNow,night,rain);
 if(phase==='drive'){for(let a of traffic.slice().sort((a,b)=>a.z-b.z)){let u=a.z*a.z,y=270+u*250,x=480+a.l*(30+220*u);vehicle(x,y,15+u*(a.type===0?65:100),15+u*(a.type===0?40:100),['#e3a84b','#b6bdc8','#9b63bd'][a.type],a.type)}drawRoadSigns(night)}
 else drawTerminal(now,night);
-if(!drivingPaused)lv+=(lane-lv)*.08;if(!camera){let x=480+lv*215;vehicle(x,510,170,s.selected===5?210:155,color(),2);if(s.selected===5)rr(x-65,390,130,35,5,'#a6d9ec');label('EXPRESSO BRASIL',x,475,14);if(doors){rect(x+65,405,30,85,'#182d40');label('PORTA',x+80,445,10)}}
-else drawCabin(now,night,rain);
-if(rain&&!camera)windshieldRain(now);if(now<hornUntil){rr(370,170,220,45,10,'#ffda79');label('BIII BIII!',480,200,25,'#233')}rr(12,12,160,42,8,'#102238');label(Math.round(speed)+' km/h',92,40,23);if(trip){rr(740,12,208,42,8,'#102238');label(Math.round(p)+'% da viagem',844,40,19)}}
+if(reduce)lv=lane;else if(!drivingPaused)lv+=(lane-lv)*.08;if(!camera){let x=480+lv*215;vehicle(x,510,170,s.selected===5?210:155,color(),2);if(s.selected===5)rr(x-65,390,130,35,5,'#a6d9ec');label('EXPRESSO BRASIL',x,475,14);if(doors){rect(x+65,405,30,85,'#182d40');label('PORTA',x+80,445,10)}}
+else drawCabin(visualNow,night,rain);
+if(rain&&!camera)windshieldRain(visualNow);if(now<hornUntil){rr(370,170,220,45,10,'#ffda79');label('BIII BIII!',480,200,25,'#233')}rr(12,12,160,42,8,'#102238');label(Math.round(speed)+' km/h',92,40,23);if(trip){rr(740,12,208,42,8,'#102238');label(Math.round(p)+'% da viagem',844,40,19)}}
