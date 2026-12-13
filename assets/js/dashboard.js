@@ -21,6 +21,6 @@ function updateDashboard(){
 function toggleDrivePause(){
  if(!ensureSession()||activeScreen!=='journey'||phase!=='drive')return;
  drivingPaused=!drivingPaused;throttle=false;speed=0;if(drivingPaused)pausedVisualTime=lastVisualTime;
- hud();save();say(drivingPaused?'⏸️ Viagem pausada. Seus motoristas continuam trabalhando.':'▶ Viagem retomada. Acelere quando estiver pronto.');
+ hud();updateAudioMix();cancelSpeech();save();say(drivingPaused?'⏸️ Viagem pausada. Seus motoristas continuam trabalhando.':'▶ Viagem retomada. Acelere quando estiver pronto.');
 }
 $('pause-drive').onclick=toggleDrivePause;
