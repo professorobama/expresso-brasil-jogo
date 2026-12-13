@@ -8,3 +8,6 @@ button{min-height:48px;border-radius:var(--radius);font-weight:750;line-height:1
 @media(max-width:760px){main{padding:10px}.hero{grid-template-columns:1fr;padding:16px;gap:10px}.hero-art{max-height:180px}.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.menu-card{padding:12px;min-height:108px}.menu-card strong{font-size:16px}.menu-card small{font-size:13px}.header-actions{gap:6px}.stats div{padding:8px}.hero p{font-size:16px}.buttons button{font-size:14px}.app-header{gap:8px}}
 @media(max-width:400px){main{padding:8px}.hero{padding:12px}.hero h2{font-size:26px}.menu-card{padding:10px}.header-actions button{padding:10px}.stats small{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+
+/* Preferências de áudio */
+.audio-toggle{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:650}.audio-toggle input{width:24px;height:24px;min-height:24px;accent-color:#ffdb70;flex-shrink:0}.audio-label{display:flex;justify-content:space-between;gap:8px;margin:10px 0 0;font-weight:700}.audio-range{width:100%;padding:0;accent-color:#ffdb70;min-height:48px;background:transparent}.audio-divider{border:0;border-top:1px solid #567a95;margin:18px 0}.hear-help{width:100%;margin-bottom:8px;min-height:48px}#audio-status{color:#c4daed;font-size:14px}
