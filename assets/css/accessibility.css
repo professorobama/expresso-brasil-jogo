@@ -32,3 +32,13 @@ html[data-contrast=high] .garage-status{background:#000!important;color:#fff!imp
 html[data-contrast=high] .seat-grid .seat{background:#fff;color:#000}html[data-contrast=high] .seat-grid .seat.occupied{background:#ffff00;color:#000;border:2px solid #000}
 html[data-contrast=high] .instrument-meter progress{accent-color:#ffff00}html[data-contrast=high] .instrument-meter progress::-webkit-progress-bar{background:#555}html[data-contrast=high] .instrument-meter progress::-webkit-progress-value{background:#ffff00}html[data-contrast=high] .instrument-meter progress::-moz-progress-bar{background:#ffff00}
 @media(max-width:760px){html:is([data-text-size=large],[data-text-size=xl]) :is(.hero,.layout,.garage-grid,.garage-workshop,.menu-grid){grid-template-columns:1fr}html:is([data-text-size=large],[data-text-size=xl]) :is(.stats,.school-actions,.school-meters,.driver-controls,.camera-tools,.terminal-board,.drive-indicators){grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Reflow: impede que palavras, controles e itens flex/grid imponham largura intrínseca à página. */
+.skip-content{max-width:calc(100% - 16px);white-space:normal;overflow-wrap:anywhere}
+html:is([data-text-size=large],[data-text-size=xl]) :is(main,.app-header,.brand,.brand>div,.header-actions,.hero-copy,.hero>div,.screen,.panel,.menu-grid,.menu-card,.instrument-cluster,.instrument-meters,.garage-workshop,.school-training,.school-intro,.school-certificate,.stats,.grid,.row,.layout,.layout>*,aside){min-width:0;max-width:100%;overflow-wrap:anywhere}
+html:is([data-text-size=large],[data-text-size=xl]) :is(button,select,input,summary,.hero-art,.map,canvas){max-width:100%;min-width:0}
+html:is([data-text-size=large],[data-text-size=xl]) .brand>div{flex:1 1 0}
+html:is([data-text-size=large],[data-text-size=xl]) .header-actions{flex:1 1 100%}
+html:is([data-text-size=large],[data-text-size=xl]) .header-actions button{flex:1 1 130px}
+html[data-text-size=xl] :is(.menu-grid,.garage-grid,.garage-workshop,.layout,.school-phases){grid-template-columns:minmax(0,1fr)}
+@media(max-width:760px){html:is([data-text-size=large],[data-text-size=xl]) :is(.hero,.layout,.garage-grid,.garage-workshop,.menu-grid,.instrument-cluster){grid-template-columns:minmax(0,1fr)}html:is([data-text-size=large],[data-text-size=xl]) :is(.stats,.grid,.bus-spec,.school-actions,.school-meters,.driver-controls,.camera-tools,.terminal-board,.drive-indicators){grid-template-columns:repeat(2,minmax(0,1fr))}html:is([data-text-size=large],[data-text-size=xl]) .row>*{flex:1 1 120px}html:is([data-text-size=large],[data-text-size=xl]) .seat-grid .seat{font-size:0.75rem;padding:4px 0}}
