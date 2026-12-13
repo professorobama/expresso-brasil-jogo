@@ -7,6 +7,7 @@ assets/css/tutorial.css
 assets/css/accessibility.css
 assets/css/achievements.css
 assets/css/admin.css
+assets/css/settings.css
 assets/js/core.js
 assets/js/storage.js
 assets/js/state.js
@@ -25,6 +26,7 @@ assets/js/tutorial.js
 assets/js/accessibility.js
 assets/js/achievements.js
 assets/js/navigation.js
+assets/js/settings.js
 assets/js/bootstrap.js
 tests/browser-qa.mjs
 tests/qa-files.txt
