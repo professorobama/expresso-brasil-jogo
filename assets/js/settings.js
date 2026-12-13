@@ -28,13 +28,15 @@ async function toggleFullscreen(){
 }
 function restorePreferences(){
  if(!ensureSession())return false;
- const previous={sound:s.sound,audioPrefs:s.audioPrefs,accessPrefs:s.accessPrefs},defaults=defaultState();
- s.sound=defaults.sound;s.audioPrefs=defaults.audioPrefs;s.accessPrefs=defaults.accessPrefs;
- if(!save()){Object.assign(s,previous);syncAudioControls();applyAccessibility();updateAudioMix();settingsText('settings-reset-result','Não foi possível salvar. As preferências anteriores foram mantidas.');return false}
- cancelSpeech();alertSpeechKey='';syncAudioControls();applyAccessibility();updateAudioMix();settingsText('settings-reset-result','Preferências restauradas. Seu progresso foi preservado.');return true;
+ const previous={sound:s.sound,audioPrefs:s.audioPrefs,accessPrefs:s.accessPrefs,displayPrefs:s.displayPrefs},defaults=defaultState();
+ s.sound=defaults.sound;s.audioPrefs=defaults.audioPrefs;s.accessPrefs=defaults.accessPrefs;s.displayPrefs=defaults.displayPrefs;
+ if(!save()){Object.assign(s,previous);syncAudioControls();applyAccessibility();syncDisplayPreferences();updateAudioMix();settingsText('settings-reset-result','Não foi possível salvar. As preferências anteriores foram mantidas.');return false}
+ cancelSpeech();alertSpeechKey='';syncAudioControls();applyAccessibility();syncDisplayPreferences();updateAudioMix();settingsText('settings-reset-result','Preferências restauradas. Seu progresso foi preservado.');return true;
 }
 function closePreferenceDialog(){if($('settings-reset-dialog').open)$('settings-reset-dialog').close();if(!sessionBlocked)$('settings-reset-open').focus()}
+function syncDisplayPreferences(){$('settings-economy').checked=s.displayPrefs.economy;ecoDrawAt=0}
 function initSettings(){
+ $('settings-economy').addEventListener('change',()=>{if(!ensureSession())return;const before=s.displayPrefs.economy;s.displayPrefs.economy=$('settings-economy').checked;if(!save())s.displayPrefs.economy=before;syncDisplayPreferences()});syncDisplayPreferences();
  $('settings-save-now').addEventListener('click',()=>{if(ensureSession())save()});
  $('settings-fullscreen').addEventListener('click',toggleFullscreen);
  $('settings-reset-open').addEventListener('click',()=>{if(!ensureSession())return;settingsText('settings-reset-result','');$('settings-reset-dialog').showModal();$('settings-reset-cancel').focus()});

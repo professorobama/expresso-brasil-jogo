@@ -1,4 +1,8 @@
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
+import { performance } from 'node:perf_hooks';
+const engine=process.env.QA_BROWSER||'chromium';
+const browserType={chromium,firefox,webkit}[engine];
+if(!browserType)throw Error('Unknown browser: '+engine);
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -17,18 +21,23 @@ assets.set('/',assets.get('/index.html'));
 const server=http.createServer((req,res)=>{const file=assets.get(new URL(req.url,'http://localhost').pathname);if(!file){res.writeHead(404);res.end('Not found');return}res.setHeader('Content-Type',file.type);res.setHeader('X-Content-Type-Options','nosniff');res.end(file.data)});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const url='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+const browser=await browserType.launch({headless:true,...(engine==='chromium'&&process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
+console.log('BROWSER '+engine+' '+browser.version());
 let failures=0, passed=0;
 async function test(name,fn){try{await fn();passed++;console.log('PASS '+name)}catch(e){failures++;console.error('FAIL '+name+' '+e.stack)}}
 const errors=[];
 async function context(options={},seed=null,screen='journey'){
- const c=await browser.newContext(options);
+ // Firefox does not support the isMobile emulation flag; viewport and touch remain enabled.
+ const opts={...options};if(engine==='firefox')delete opts.isMobile;
+ const c=await browser.newContext({locale:'pt-BR',...opts});
  await c.addInitScript(({seed})=>{
   if(seed&&!sessionStorage.getItem('qa-seeded')){if(seed.__raw){for(const [key,value] of Object.entries(seed.__raw))localStorage.setItem(key,value)}else localStorage.setItem('expresso-brasil-v2',JSON.stringify(seed));sessionStorage.setItem('qa-seeded','1')}
   window.qaRAF=null;window.requestAnimationFrame=f=>{window.qaRAF=f;return 1};
   window.qaAdvance=(seconds)=>{for(let i=0;i<Math.round(seconds*10);i++){let t=performance.now();window.qaT=(window.qaT??t)+100;window.qaRAF?.(window.qaT)}};
  },{seed});
  const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+ // The game clock is simulated in functional QA, so polling must use actual timers.
+ const wait=p.waitForFunction.bind(p);p.waitForFunction=(fn,arg,opts={})=>wait(fn,arg,{polling:50,...opts});
  await p.goto(url);await p.waitForFunction(()=>document.querySelectorAll('#route option').length===12&&navigationReady);if(screen!=='home')await p.locator('#nav-'+screen).click();return {c,p};
 }
 const seed={money:50000,xp:500,trips:0,owned:[0,1,2,3,4,5],selected:0,totalp:0,income:0,costs:0,sound:false,paint:{},seats:{},drivers:[],branches:['São Paulo'],job:null};
@@ -92,7 +101,7 @@ try{
  await test('QA-012 exclusao mutua entre abas e retomada',async()=>{let {c,p}=await context({},null,'company');try{
  await click(p,'hire');let balance=(await state(p)).s.money;
  let q=await c.newPage();q.on('pageerror',e=>errors.push(e.message));await q.goto(url);
- await q.waitForFunction(()=>document.querySelector('#sessionstatus').textContent.includes('outra aba'));
+ await q.waitForFunction(()=>document.querySelector('#sessionstatus').textContent.includes('outra aba'),null,{polling:50,timeout:5000});
  assert.equal(await q.locator('#hire').isDisabled(),true);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('expresso-brasil-v2')).money),balance);
  await p.close();await q.reload();await q.waitForFunction(()=>document.querySelectorAll('#route option').length===12&&navigationReady);assert.equal((await state(q)).s.money,balance);assert.equal(await q.locator('#hire').isDisabled(),true);
  }finally{await c.close()}});
@@ -356,7 +365,7 @@ try{
  }finally{await c.close()}});
  await test('RF-057 fallback de tela cheia indisponivel ou rejeitada',async()=>{let {c,p}=await context({},null,'settings');try{
  await p.evaluate(()=>{Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:false});renderFullscreen()});assert.equal(await p.locator('#settings-fullscreen').isDisabled(),true);assert.match(await p.locator('#settings-fullscreen-status').innerText(),/não disponível/);
- await p.evaluate(()=>{Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:true});document.documentElement.requestFullscreen=()=>Promise.reject(Error('denied'));renderFullscreen()});await click(p,'settings-fullscreen');await p.waitForFunction(()=>$('settings-fullscreen-status').textContent.includes('Não foi possível'),null,{polling:50,timeout:5000});assert.equal(await p.locator('#settings-fullscreen').isEnabled(),true);assert.equal((await state(p)).s.money,1500);
+ await p.evaluate(()=>{Object.defineProperty(document,'fullscreenEnabled',{configurable:true,value:true});document.documentElement.requestFullscreen=()=>Promise.reject(Error('denied'));if(typeof document.exitFullscreen!=='function')document.exitFullscreen=()=>Promise.resolve();renderFullscreen()});await click(p,'settings-fullscreen');await p.waitForFunction(()=>$('settings-fullscreen-status').textContent.includes('Não foi possível'),null,{polling:50,timeout:5000});assert.equal(await p.locator('#settings-fullscreen').isEnabled(),true);assert.equal((await state(p)).s.money,1500);
  }finally{await c.close()}});
  await test('RF-058 persistencia conjunta das preferencias e progresso',async()=>{let {c,p}=await context({},seed,'settings');try{
  await p.locator('#effects-enabled').check();await p.locator('#effects-volume').fill('23');await p.locator('#voice-volume').fill('41');await p.locator('#narration-enabled').check();await p.locator('#access-contrast').check();await p.locator('#access-text').selectOption('large');await p.locator('#access-simple').check();await p.locator('#access-motion').check();await click(p,'settings-save-now');const before=(await state(p)).s;await p.reload();await p.waitForFunction(()=>navigationReady);await click(p,'nav-settings');assert.deepEqual((await state(p)).s,before);assert.equal(await p.locator('#effects-volume').inputValue(),'23');assert.equal(await p.locator('#voice-volume').inputValue(),'41');assert.equal(await p.locator('#access-text').inputValue(),'large');assert.equal(await p.locator('#access-motion').isChecked(),true);assert.equal(await p.locator('#settings-fullscreen').getAttribute('aria-pressed'),'false');
@@ -378,6 +387,26 @@ try{
  }finally{await c.close()}});
  await test('RF-056/RF-060 preferencias com alto contraste e reflow em 320px',async()=>{let {c,p}=await context({viewport:{width:320,height:850}},null,'settings');try{
  await p.locator('#access-contrast').check();await p.locator('#access-text').selectOption('xl');let d=await p.evaluate(()=>({w:innerWidth,s:document.documentElement.scrollWidth}));assert.ok(d.s<=d.w+1,JSON.stringify(d));await click(p,'settings-reset-open');assert.equal(await p.locator('#settings-reset-dialog').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(0, 0, 0)');await click(p,'settings-reset-cancel');assert.equal(await p.evaluate(()=>document.activeElement.id),'settings-reset-open');assert.deepEqual(errors,[]);
+ }finally{await c.close()}});
+ await test('RNF-003 todas as telas em 320 a 1920 px e texto ampliado',async()=>{let {c,p}=await context({},seed,'home');try{
+ for(const width of [320,375,390,768,1024,1280,1920]){await p.setViewportSize({width,height:900});for(const size of (width===320||width===1920?['normal','xl']:['normal'])){await p.evaluate(size=>{s.accessPrefs.textSize=size;applyAccessibility()},size);for(const name of ['home','journey','garage','company','tutorial','achievements','settings']){await p.evaluate(n=>showScreen(n),name);let d=await p.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth}));assert.ok(d.scroll<=d.viewport+1,JSON.stringify({width,size,name,...d}));}}}
+ }finally{await c.close()}});
+ await test('RNF-004 economia persistente e restauracao sem mudar fisica',async()=>{let {c,p}=await context({},seed,'settings');try{
+ await p.locator('#settings-economy').check();assert.equal((await state(p)).s.displayPrefs.economy,true);await p.reload();await p.waitForFunction(()=>navigationReady);await click(p,'nav-settings');assert.equal(await p.locator('#settings-economy').isChecked(),true);await click(p,'home-nav');await click(p,'nav-journey');await start(p);
+ let m=await p.evaluate(()=>{const orig=draw,originalRandom=Math.random;let count=0;draw=(...a)=>{count++;orig(...a)};Math.random=()=>.5;try{const run=economy=>{s.displayPrefs.economy=economy;ecoDrawAt=0;p=0;speed=0;fuel=energy=100;traffic=[];throttle=true;let t=performance.now();last=t;lastHud=t;count=0;for(let i=1;i<=120;i++)frame(t+i*1000/60);return {count,p,fuel,energy,speed}};return {normal:run(false),eco:run(true)}}finally{draw=orig;Math.random=originalRandom}});
+ assert.equal(m.normal.count,120);assert.ok(m.eco.count>=59&&m.eco.count<=61,JSON.stringify(m));for(const k of ['p','fuel','energy','speed'])assert.ok(Math.abs(m.normal[k]-m.eco[k])<.00001,JSON.stringify(m));
+ await click(p,'home-nav');await click(p,'nav-settings');await click(p,'settings-reset-open');await click(p,'settings-reset-confirm');assert.equal((await state(p)).s.displayPrefs.economy,false);assert.equal(await p.locator('#settings-economy').isChecked(),false);
+ }finally{await c.close()}});
+ await test('RNF-005 carregamento frio local em tres contextos independentes',async()=>{const ms=[];for(let i=0;i<3;i++){const c=await browser.newContext({viewport:{width:1280,height:800},locale:'pt-BR'});try{const p=await c.newPage();const start=performance.now();await p.goto(url,{waitUntil:'load'});await p.waitForFunction(()=>navigationReady,null,{polling:25,timeout:10000});ms.push(Math.round(performance.now()-start));assert.equal(await p.locator('#screen-home').isVisible(),true)}finally{await c.close()}}console.log('METRIC '+JSON.stringify({engine,metric:'coldLocalLoadMs',samples:ms,target:3000}));assert.ok(ms.every(n=>n<=3000),JSON.stringify(ms))});
+ await test('RNF-004 FPS real em cabine com chuva, sem RAF simulado',async()=>{const c=await browser.newContext({viewport:{width:1280,height:800},locale:'pt-BR'});try{
+ const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>navigationReady,null,{polling:50});await click(p,'nav-journey');await start(p);await click(p,'camera');await click(p,'weather');await click(p,'weather');await click(p,'gas');
+ const fps=await p.evaluate(async()=>{const original=draw;let count=0;draw=(...a)=>{count++;original(...a)};try{const run=async eco=>{s.displayPrefs.economy=eco;ecoDrawAt=0;count=0;const start=performance.now();await new Promise(r=>setTimeout(r,4000));return +(count*1000/(performance.now()-start)).toFixed(2)};return {normal:await run(false),eco:await run(true)}}finally{draw=original}});console.log('METRIC '+JSON.stringify({engine,metric:'renderedFps',...fps,normalTarget:60,ecoTarget:30,ciGuard:{normal:50,eco:25}}));assert.ok(fps.normal>=50&&fps.eco>=25&&fps.eco<=35,JSON.stringify(fps));
+ }finally{await c.close()}});
+ await test('RNF-009 nenhum pedido externo nem coleta adicional nas navegacoes testadas',async()=>{const c=await browser.newContext();try{
+ const p=await c.newPage(),external=[];p.on('request',r=>{if(!r.url().startsWith(url+'/')&&!r.url().startsWith('data:'))external.push(r.url())});await p.goto(url);await p.waitForFunction(()=>navigationReady,null,{polling:50});for(const name of ['journey','garage','company','tutorial','achievements','settings','home'])await p.evaluate(name=>showScreen(name),name);assert.deepEqual(external,[]);assert.equal(await p.locator('form,input[type=email],input[type=password],input[type=tel]').count(),0);const keys=await p.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem(SAVE_KEY))));assert.ok(!keys.some(k=>/email|phone|password|cpf|address|location|token/i.test(k)));
+ }finally{await c.close()}});
+ await test('RNF-011 fallback sem Web Locks detecta gravacao externa antes de salvar',async()=>{const c=await browser.newContext();try{
+ await c.addInitScript(()=>{Object.defineProperty(navigator,'locks',{configurable:true,value:undefined})});const p=await c.newPage();await p.goto(url);await p.waitForFunction(()=>navigationReady,null,{polling:50});assert.equal(await p.evaluate(()=>sessionMode),'compare');const q=await c.newPage();await q.goto(url);await q.waitForFunction(()=>navigationReady,null,{polling:50});assert.equal(await q.evaluate(()=>sessionMode),'compare');await p.evaluate(()=>{s.money=2345;save()});await q.waitForFunction(()=>sessionBlocked,null,{polling:50,timeout:5000});assert.equal(await q.evaluate(()=>{s.money=1;return save()}),false);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem(SAVE_KEY)).money),2345);
  }finally{await c.close()}});
 }finally{await browser.close();server.close()}
 console.log('RESULT '+passed+' passed / '+failures+' failed');
