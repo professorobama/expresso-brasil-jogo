@@ -11,6 +11,8 @@ assets/js/company-ui.js
 assets/js/ui.js
 assets/js/dashboard.js
 assets/js/game.js
+assets/js/scenery.js
+assets/js/terminal.js
 assets/js/renderer.js
 assets/js/navigation.js
 assets/js/bootstrap.js
